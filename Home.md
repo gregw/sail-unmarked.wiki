@@ -1,14 +1,6 @@
 # How Unmarked works
 
-**Start here.** This is the whole system in one pass: what it is for, what the pieces are, and
-what happens between a club drawing a course and a boat's time appearing in a results table. Every
-section ends by naming the document that goes deeper.
-
----
-
-## The idea
-
-### Motive
+## Motive
 
 **First, to need less on the water.** A race normally needs volunteers and boats to lay marks,
 raise flags and take times. Unmarked is meant to let a club run a race with no committee boat and
@@ -36,7 +28,7 @@ pursuit starts, windward/leeward or passage courses. These also become possible:
 
 The [brief](unmarked-racing-brief) §2 describes each format in more detail.
 
-### Method
+## Method
 
 Every mark is a **virtual line checked by GPS** rather than a buoy checked by eyeball. A boat
 rounds a virtual mark by crossing a line in the required direction, and its phone decides that it
