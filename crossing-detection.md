@@ -1,195 +1,170 @@
 # Crossing detection
 
-**How a boat decides, from raw GNSS and with no network, that it crossed a line, which way,
-and at what instant.** This is the part of the system that decides a race, and it runs on the
-boat.
+How a boat decides, from raw GPS and with no network, that it crossed a line, which way, and at what
+instant. This is the part of the system that decides a race, and it runs on the boat.
 
-| | |
+The code is `client/www/crossing.js` (the detector and quality gates) and `raceclient.js`
+(`RaceClient.accept`, one fix through the whole pipeline). Its executable specification is
+`crossing-test.js`, run in a browser and in the Maven build. There is deliberately **no server-side
+copy**: the server stores what the boat decided and never re-runs it.
+
+## A mark is a line
+
+A virtual mark is a line between two points, `port` and `starboard`. Either end may be **infinite**:
+the given point is then a bearing the line runs out through, not where it stops. A line replaces each
+kind of physical mark:
+
+| Mark | As a line |
 |---|---|
-| `client/www/crossing.js` | the detector and the quality gates — the heart of it |
-| `client/www/raceclient.js` | `RaceClient.accept`: one fix through the whole pipeline, and which step is live |
-| `client/www/crossing-test.js` | the executable spec, run in a browser and in `mvn test` from one file |
+| start / finish | a finite line, exactly as a committee boat and pin would set it |
+| contested rounding | a finite line across the approaching leg, crossed like a start line |
+| lightly contested rounding | a half-infinite line from where the buoy would be, running away from the approaching leg |
+| passing mark | a line parallel to the leg, off to one side |
+| gate | two lines either side of the gate, a boat crossing either |
+| island | a half-infinite line from the shore |
 
-There is **no Java implementation** of any of this, deliberately. The server stores what the
-boat decided and never re-runs it; a copy on the server would invite it to start adjudicating
-roundings, which is the one thing the architecture says it must not do. `Geo.java` does
-distance and midpoint for course measurement and nothing else.
+The ends' names say which way to cross. **Forward** leaves the port end to port and the starboard end
+to starboard; **reverse** is the opposite. The names are relative to a forward crossing, so a line
+crossed both ways — a leeward line that is the start, mark 2 and the finish — is forward once and
+reverse twice.
 
-The comments in `crossing.js` are the specification. This page is the map.
-
----
-
-## A mark is a line, and deciding a crossing is two tests
-
-A line has two ends, `port` and `starboard`, each of which may be **infinite**. A **forward**
-crossing leaves the port end to port and the starboard end to starboard; **reverse** is the
-opposite. An infinite end is a *bearing, not a place*: the line runs out through the given point
-and keeps going. (See [course-model](course-model) for why lines and not points.)
+## Two tests: sense and extent
 
 | Test | Question | Involves the ends? |
 |---|---|---|
-| **Sense** | Which way did the boat cross? | No — a sign test on the port→starboard vector |
-| **Extent** | Did it cross the line, or its extension past a finite end? | Only finite ends |
+| **Sense** | Which way did the boat cross? | No — the sign of a cross product against the port→starboard vector |
+| **Extent** | Did it cross the line itself, or its extension past a finite end? | Only finite ends |
 
-Keeping them apart is what makes infinite ends behave: an infinite end is always on the side its
-name says, so **only a finite end can be missed**. The Mark screen's three states are exactly the
-combinations — *approaching* (neither settled), *crossed* (both passed), *missed* (sense passed,
-extent failed).
+Keeping these apart is what makes infinite ends work: an infinite end is always on the side its name
+says, so **only a finite end can be missed**. The approach screen's three states are the combinations
+— *approaching* (neither settled), *crossed* (both passed), *missed* (sense passed, extent failed).
 
-**Detection is segment intersection, not proximity.** The segment between two successive good
-fixes either cuts the line or it does not (`intersect`). Proximity misreads a fast crossing of a
-thin line and cannot give a clean crossing instant at all.
+**A crossing is a segment intersection, not proximity.** The segment between two successive good fixes
+either cuts the line or it does not. Testing proximity would miss a fast crossing of a short line and
+could not give a crossing instant at all.
 
----
+## The pipeline
 
-## One fix, through the pipeline
-
-Everything below happens in `RaceClient.accept(fix)`, once per fix, in this order.
+Each fix goes through these stages, in order:
 
 ```
-fix ──► quality control ──► relocation watch ──► project to local metres ──► live step's detectors ──► advance
-         (qualityCheck)      (RelocationWatch)     (toLocal, one origin)       (CrossingDetector)
+fix ─► quality control ─► relocation watch ─► local metres ─► live step's detectors ─► advance
 ```
 
-### 1. Quality control — reject cleanly, never smooth
+### 1. Quality control: reject, never smooth
 
-A single out-of-position fix is more dangerous to a line test than to almost anything else: a
-**flyer** landing on the far side makes the segment out *and* the segment back both cut the line,
-manufacturing a matched pair of crossings the boat never made. So fixes are gated, outermost
-first (`qualityCheck`):
+One bad fix is especially dangerous to a line test. A **flyer** — a single wild position — that lands
+on the far side makes the segment out *and* the segment back both cut the line, manufacturing a pair
+of crossings the boat never made. Fixes are gated, outermost first:
 
 | Gate | Rejects | Notes |
 |---|---|---|
-| **Metadata** | too few satellites, stated accuracy worse than `maxAccuracyM` | necessary, not sufficient — a wrong fix often still claims a good accuracy. A missing satellite count (every phone browser) is *no evidence either way* |
-| **Kinematic** | a fix further from the last good one than `kinematicBudgetM` allows | the primary defence. The budget is what the boat could have travelled at `maxSpeedKn` **plus** what the receiver could have made up (3σ of the two stated accuracies, in quadrature), so a high fix rate does not make the gate reject honest noise |
+| **Metadata** | too few satellites (`minSatellites`), stated accuracy worse than `maxAccuracyM` | necessary but not sufficient: a wrong fix often still claims a good accuracy. A missing satellite count — which every phone browser gives — counts as no evidence either way |
+| **Kinematic** | a fix further from the last good one than the boat could have gone | the primary defence. The budget is the distance at `maxSpeedKn` over the time between fixes, **plus** three standard deviations of the two fixes' stated accuracies combined in quadrature, so a fast fix rate does not make the gate reject honest noise |
 
-Nothing is smoothed. A filter aggressive enough to reject outliers also lags true position and
-biases the crossing instant — the one quantity a score depends on. Rejected fixes are kept with
-their reasons, for the record.
+Nothing is smoothed. A filter strong enough to remove outliers also lags the true position and biases
+the crossing instant, which is the one number a result depends on. Rejected fixes are kept with their
+reason for the record.
 
-### 2. Relocation — a jump the boat really made
+### 2. Relocation: a jump the boat really made
 
-The kinematic gate has no way out of its own judgement: `lastGood` only advances on an accepted
-fix, so after a real jump — a dropout below decks, under a bridge, a phone asleep in a pocket —
-every fix is measured against a place the boat has left. `RelocationWatch` tells the two apart:
-**a flyer disagrees with its neighbours; a relocation agrees with itself.** N consecutive
-kinematically-rejected fixes that are each plausible from the one before are accepted as the
-boat's new position.
+The kinematic gate measures from the last *accepted* fix, so after a genuine jump — a dropout below
+decks or under a bridge, a phone asleep in a pocket — it would reject every fix forever. The relocation
+watch tells the two cases apart: **a flyer disagrees with its neighbours; a relocation agrees with
+itself.** N consecutive kinematically-rejected fixes that are each plausible from the one before are
+accepted as the boat's new position.
 
-A relocation **must never become a crossing.** The segment from where the boat was believed to
-be to where it is may sweep across any number of lines, so the detectors are re-armed and the
-trail thrown away. The live step is *not* advanced: a crossing made during the blackout was not
-seen and has to be made again. Only a *kinematic* refusal can relocate — a run of two-satellite
-fixes is not evidence about anything.
+**A relocation is never a crossing.** The jump may sweep across any number of lines, so the detectors
+are reset and the track discarded. The live step does not advance: a crossing made during the blackout
+was not seen and has to be made again. Only a kinematic refusal can start a relocation; a run of
+two-satellite fixes is not evidence of anything.
 
 ### 3. One origin for the whole course
 
-Every line of a course is projected into one local tangent plane (metres east and north), fixed
-at join time from the first surveyed end (`originOf`, `toLocal`). A perpendicular distance
-computed against one origin and compared against another would be quietly wrong by however far
-apart the origins are.
+Every line is projected into one local tangent plane, in metres east and north, with its origin fixed
+when the boat joins. Distances measured against one origin and compared against another would be wrong
+by however far apart the origins are.
 
-### 4. The detector — the N-and-N latch, with one fix clear
+### 4. The detector: N and N, with one fix clear
 
-Only the **live step** sees fixes. On a two-lap windward/leeward the leeward line is the start,
-mark 2 and the finish — one line, three steps, each with its own detector — so a boat crossing it
-on the way to the windward mark cannot latch the finish early. Both sides of a **gate** get a
-detector and see every fix; the first to latch is the side taken. Before a **cycle** starts, every
-entry line is live at once, the same way.
+Only the **live step** sees fixes. On a two-lap windward/leeward the leeward line is the start, mark 2
+and the finish — one line, three steps, each with its own detector — so crossing it on the way to the
+windward mark cannot latch the finish early. Both sides of a **gate** have a detector and see every fix;
+the first to latch is the side taken. Before a **cycle** starts, each entry line can be the live one.
 
-`CrossingDetector.accept` then requires, for a crossing to be valid:
+A crossing is valid when there are:
 
-1. at least **N consecutive fixes on one side** (N is `confirmFixes`, default 3),
+1. at least **N consecutive fixes on one side** (`confirmFixes`, default 3),
 2. a **segment that cuts the line**, then
-3. at least **N consecutive fixes on the other side, at least one of them CLEAR of the line** —
-   further from it than half the fix's own stated accuracy (`clear`, or `accuracyBandM` where the
-   series fixes one). The far side's run goes on counting until one is.
+3. at least **N consecutive fixes on the other side, at least one of them clear of the line** — further
+   from it than half that fix's stated accuracy, or than `accuracyBandM` if the series sets one. The
+   far-side run keeps counting until one is.
 
-A single flyer cannot produce N fixes on the far side, so it fails; a boat sitting on the line in
-the receiver's noise never produces a clear one, so it never latches; a boat that dips over and comes
-back logs *far side not confirmed*. When the far side is confirmed the candidate is settled
-(`settle`), sense first:
+A single flyer cannot produce N fixes on the far side. A boat sitting on the line in the receiver's
+noise never produces a clear fix, so it never latches. A boat that dips over and comes back is logged as
+*far side not confirmed*. Once the far side is confirmed the candidate is settled, sense first:
 
 | Outcome | Recorded as |
 |---|---|
-| wrong sense | rejected, *wrong sense* — logged, not scored, not a miss |
-| right sense, outside the extent | rejected, *side change was past the port/starboard end* — the **missed** state |
+| wrong sense | rejected, *wrong sense* — logged, not scored, and not a miss |
+| right sense, outside the extent | rejected, *past the port/starboard end* — the **missed** state |
 | right sense, within the extent | **latched** |
 
-**A latch is monotone.** Once a required-sense crossing is confirmed it stands, and nothing later
-can un-make it or move its time — so no late bad fix can corrupt a running parity. (The
-taut-string winding test used for point marks is not used: it is undefined for a line.)
+**A latch is permanent.** Once a crossing in the required sense is confirmed it stands, and nothing
+later can undo it or move its time, so a late bad fix cannot corrupt anything.
 
 ### 5. The instant is interpolated
 
-**Validity and timing are separate jobs.** Confirmation decides *whether*; the instant decides
-*when*, and it is never the time of any fix. It is the time at which the segment between the two
-fixes either side cuts the line, interpolated along that segment. Taking it from a confirming fix
-would bias it early (last near-side fix) or late (first far-side fix) by up to a fix interval.
+**Whether** a crossing happened and **when** are separate questions. The instant is never the time of a
+fix: it is the moment the segment between the fixes either side cut the line, interpolated along that
+segment. Taking a confirming fix's time instead would bias it early or late by up to a fix interval.
 
-Elapsed time runs **from the interpolated start crossing** to the interpolated finish — never from
-when the app was opened, and never from a gun. Both instants come from the boat's own clock, so a
-clock offset cancels (see [the trust model](client-server-dialog#11-the-boat-is-trusted-entirely)).
+Elapsed time runs from the interpolated start crossing to the interpolated finish. Both come from the
+boat's own clock, so an offset in that clock cancels out.
 
----
+## Which side a fix is on, and whether it is clear
 
-## Which side a fix is ON, and whether it is CLEAR of the line
-
-| | Test | Used by |
+| | Test | Used for |
 |---|---|---|
-| `side()` | the sign of the distance before it is rounded to the metre — no band | the runs the latch counts, and the screens |
-| `clear()` | further from the line than `accuracyBandM`, or than half the fix's stated accuracy when that is null | the latch: the one far-side fix that is evidence |
+| `side()` | the sign of the distance to the line, with no band | the runs the latch counts, and what the screens draw |
+| `clear()` | further from the line than `accuracyBandM`, or than half the fix's stated accuracy | the one far-side fix the latch needs as evidence |
 
-A fix two metres over under a five-metre sky is over, and counts towards the run, but it is not
-*evidence* of having crossed — the error alone could put it there. Requiring one clear fix among the
-far side's run is what stops a boat sitting on a line assembling a crossing out of noise. Half the
-accuracy, because the stated accuracy is a radius about the fix and the question is only whether it
-could be on the other side of a line. The screens use `side()` too, so the picture of a crossing has
-no dots on neither side through the moment being explained.
-
----
+A fix two metres over with five metres of stated accuracy is over, and counts towards the run, but it is
+not evidence of a crossing — the error alone could put it there. Half the accuracy, because the stated
+accuracy is a radius around the fix and the question is only whether the boat could still be on the
+near side.
 
 ## One metre, a hard edge, and a warning
 
-**The resolution of the whole system is one metre** — `RESOLUTION_M` in `crossing.js` and
-`Geo.RESOLUTION_M` in Java, which must agree. Every distance computed, displayed or scored against
-passes through `resolve()`. GNSS on a phone does not honestly resolve better, and a scoring edge
-that moved with the twelfth decimal place of a float is one nobody could argue in front of a
-protest committee.
+**The whole system resolves to one metre** (`RESOLUTION_M`, the same value in `crossing.js` and in
+`Geo.java`). GPS on a phone does not honestly resolve better, and a scoring edge that moved with the
+twelfth decimal place of a float could not be argued in front of a protest committee.
 
-So **a finite end is a hard edge: if you miss, you miss.** There is no band of doubt at an end;
-the only band is about the line itself. What the system owes the sailor instead is **warning**:
-`projectCog()` projects the boat's COG onto the line and reports the margin from that cut to the
-nearer finite end, flagging `near-end` (inside 50 m) or `beyond-end`. The Mark screen turns that
-into the ring that goes amber and then red, and colours the time-to-line red when the present
-course scores nothing. An infinite end raises no warning, because it is not a hazard.
-
----
+So **a finite end is a hard edge: if you miss, you miss.** There is no band of doubt at an end. Instead
+the boat is owed a **warning**: the boat's course over ground is projected onto the line, and the margin
+from that cut to the nearer finite end is reported, flagged *near the end* inside 50 m and *beyond the
+end* past it. The approach screen shows that as a ring that turns amber, then red, long before the boat
+gets there. An infinite end raises no warning, because it cannot be missed.
 
 ## Tuning
 
-The numbers are properties of the water and the devices on it, so they live in each series file
-(`defaults:` → `Programme.Detection`), travel inside every snapshot, and are read by the boat:
+The thresholds belong to the water and the devices on it, so they are set per series, travel inside
+every snapshot, and are read by the boat:
 
 ```yaml
 defaults:
-  confirmFixes: 3          # N in the N-and-N latch
-  accuracyBandM: null      # how far over one far-side fix must be, or null for half its stated accuracy
+  confirmFixes: 3          # N in the N-and-N rule
+  accuracyBandM: null      # how far over one far-side fix must be; null for half its stated accuracy
   qc:
-    minSatellites: 4       # metadata pre-filter
+    minSatellites: 4
     maxAccuracyM: 25
     maxSpeedKn: 40         # the kinematic gate
 ```
 
-Every one of them is a default set against no data. See [open questions](open-questions) 1, 2
-and 6.
-
----
+Every one is a default set without data from the water — see [open questions](open-questions) 1, 2 and 6.
 
 ## What reaches the record
 
-`RaceClient.record()` builds the `CourseRecord`: each latched crossing as a `CrossingEvent` with
-its interpolated instant, position and confirmation counts, and each QC refusal or relocation as
-a `CrossingEvent` with `counted: false` and a `note` giving the reason (*REJECTED_KINEMATIC:
-implied ground speed 63 kn*). Candidates a detector refused are drawn on the Mark screen but are
-not yet in the record.
+Each latched crossing is recorded with its interpolated instant, position and confirmation counts. Each
+quality-control rejection and relocation is recorded too, uncounted, with its reason — for example
+*REJECTED_KINEMATIC: implied ground speed 63 kn* — so a contested result has the evidence behind it.

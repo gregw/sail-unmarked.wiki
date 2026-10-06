@@ -39,9 +39,10 @@ The numbering is stable — code and other documents refer to these by number.
    on purpose. And any account the login admits may use every officer's screen; *some may abandon
    a race and others only watch* is a sensible thing to want that nothing enforces.
 
-9. **Capacitor.** Not yet present. Background-geolocation behaviour, iOS Safari suspending the
-   Geolocation API in the browser fallback, and plugin versions all shift; verify at build time
-   rather than trusting [brief §8](unmarked-racing-brief).
+9. **Capacitor.** Not yet present. The plan is one web codebase wrapped as native Android and iOS apps,
+   for background location with the screen off. Background-geolocation behaviour, iOS Safari suspending
+   the Geolocation API in the browser fallback, and plugin versions all shift, so they are to be checked
+   when it is built.
 
 10. **The fleet's own trust**, which is the same question one level out. `fleet` carries what boats
     said about themselves, and the race screen draws it — so a boat that misreports puts a wrong

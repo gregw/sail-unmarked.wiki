@@ -1,224 +1,103 @@
-# How Unmarked works
+# Unmarked Sailing
 
-## Motive
+**Sail racing around virtual marks.** Every mark is a line that a boat crosses, checked by GPS on
+the boat, instead of a buoy that someone has to lay and watch. Try it at
+**[unmarked.mortbay.org](https://unmarked.mortbay.org)**.
 
-**First, to need less on the water.** A race normally needs volunteers and boats to lay marks,
-raise flags and take times. Unmarked is meant to let a club run a race with no committee boat and
-no laid marks, or with fewer of them. Clubs can still use boats, and can mix real marks with
-virtual ones.
+## Why
 
-**Second, to make other race formats possible.** Once a mark costs nothing to lay, the course
-doesn't have to wait for a committee to set it up. The usual formats still work: scratch or
-pursuit starts, windward/leeward or passage courses. These also become possible:
+**To need less on the water.** A race normally needs volunteers and boats to lay marks, run a start
+and take finish times. With virtual marks a club can run a race with no committee boat and no laid
+marks, or with fewer of them, and can still mix real marks and committee boats in where it wants.
 
-- **Practice and record attempts.** A course can stay open all the time, so a boat can sail it
-  whenever it likes. Best times on each version of the course are kept as records.
-- **Self-timed starts.** Each boat's clock starts when it crosses the start line.
-- **Circuit, join anywhere.** A course can be a loop with several entry lines. A boat starts at
-  one of them and finishes by crossing the same line again, so a boat can start and finish near
-  its home waters. This makes a new kind of interclub racing possible, with live rankings when
-  there is a network.
-- **Dynamic courses.** The committee can move or shorten a course during a race and publish the
-  change to the fleet. *Partly built:* a boat is told about the change but does not switch to the
-  new course.
-- **Distance-corrected handicap.** Each boat gets its own position for a handicap line, so that
-  the boat's handicap becomes extra distance rather than a factor on its time. All boats start
-  together, and the first one home wins on handicap. A TCF of *t* sails *t* times the course
-  → [course-model](course-model#distance-corrected-handicap-each-boats-own-line).
+**To make new formats possible.** Once a mark costs nothing to lay, a course need not wait for a
+committee:
 
-The [brief](unmarked-racing-brief) §2 describes each format in more detail.
+- **Practice and records.** A course can be left open, so a boat can sail it whenever it likes. Best
+  times on each exact version of a course are kept as records.
+- **Self-timed starts.** A boat's clock starts when it crosses the start line.
+- **Circuits, joined anywhere.** A course can be a loop with several entry lines. A boat starts at
+  one and finishes by crossing it again, so it can start and finish near its home waters. That makes
+  a new kind of interclub racing possible.
+- **Dynamic courses.** The committee can move or shorten a course during a race and publish the change
+  to the fleet. *Partly built:* the boat is told, but keeps sailing the course it joined.
+- **Distance handicaps.** Instead of multiplying elapsed time by a TCF, each boat gets its own position
+  for a handicap line, so a boat with a higher TCF sails further. Everyone starts together and the
+  first boat home wins.
 
-## Method
+**No mark-room.** A line has no zone and no inside or outside at an overlap, so **RRS 18 never
+applies at a virtual mark**. Boats meeting near a line use the Part 2 right-of-way rules, much as they
+already do at a start line whose ends they cannot see. This is a deliberate safety choice.
 
-Every mark is a **virtual line checked by GPS** rather than a buoy checked by eyeball. A boat
-rounds a virtual mark by crossing a line in the required direction, and its phone decides that it
-did and at what instant. Fleets already cross start lines this way, and Unmarked does the same for
-every rounding.
+## How it works
 
-This also means that **RRS 18 (mark-room) never applies.** A line has no zone and no boat inside or
-outside at an overlap, so there is nothing to judge. Boats that meet near a line use the Part 2
-right-of-way rules instead. This is a deliberate safety choice.
+There are two halves, and the line between them is the architecture:
 
----
+- **The boat** runs a web page on a phone. It reads the phone's GPS, decides when a line has been
+  crossed and in which direction, times the crossing, and keeps its own record of the race. **All of
+  that happens on the phone, with no network.**
+- **The server** on shore hands out courses before the start and collects the boats' records
+  afterwards. In between it can act as a part-time race committee: start sequences, postponements,
+  course changes, a radio-like channel and a fleet feed. Every part of that is optional; the server
+  can be switched off mid-race and no boat's crossings or times change.
 
-## The pieces
+**The boat is trusted entirely.** Every position and instant comes from it, and nothing checks
+whether it told the truth: the quality checks defend against a bad GPS receiver, not a dishonest
+sailor. That costs less than it sounds, because elapsed time is the difference between two readings
+of the same clock, so a wrong clock cancels out.
 
-```
-        ON SHORE                                         ON THE BOAT
- ┌───────────────────────────────┐              ┌──────────────────────────────┐
- │  editor.html   design courses │              │  boat.html (a phone)         │
- │  race.html     run a race     │   before:    │    receiver.js  GNSS → fix   │
- │  results.html  read results   │   the course │    device.js    the screens  │
- │                               │ ───────────► │    raceclient.js             │
- │  Java server (Jetty, :8083)   │              │      crossing.js  DECIDES    │
- │    series YAML  → courses     │   during:    │                              │
- │    ledger       → published   │ ◄──────────► │    dialog.js  (optional)     │
- │    store        → records,    │   the race   │                              │
- │                   conduct     │   after:     │  client.html: the same device│
- │                               │ ◄─────────── │  on a simulated boat (a rig) │
- └───────────────────────────────┘   the record └──────────────────────────────┘
-```
+**Nothing is scored here.** The system publishes courses, runs the committee's side of a race, and
+collects what boats did. Results are a finishing order by elapsed time, with corrected time beside it;
+places, penalties and series points belong to the club's own scoring software.
 
-**The line between the two halves is the architecture: a boat's own rounding and timing are
-computed entirely on the device and never wait on a server.** The server hands out the course
-before the start and collects the record afterwards. In between it carries the race committee's
-side of a race — starts, flags, a channel, a fleet feed — and every bit of that is allowed to be
-absent: the server can be switched off mid-race and no boat's crossings or times change.
+## A race, end to end
 
-The server is Java 21 on embedded Jetty, with YAML configuration and JSON files on disk — no
-database, no framework. The client is plain HTML and JavaScript ES modules, no framework and no
-build step; the same files are served by the server and would be wrapped by Capacitor for a native
-app.
+1. **A club describes its water** in one YAML file per series: named points, lines between them, and
+   courses that cross those lines in order. The [course editor](https://unmarked.mortbay.org/editor.html)
+   draws them on a chart (officers only).
+2. **It snapshots and publishes a course.** A snapshot is an unchangeable copy identified by a hash of
+   its geometry; boats are only ever handed a published snapshot, so editing a mark on race morning
+   changes nothing on the water until someone publishes again.
+3. **It may define a race**: a date, divisions, and a course and start for each division.
+4. **A boat joins** on the [boat page](https://unmarked.mortbay.org/boat.html), choosing club, series and
+   race (or just a course, for practice or a record attempt), and is handed the whole course. The
+   [test client](https://unmarked.mortbay.org/client.html) is the same page on a simulated boat you
+   steer by clicking a chart.
+5. **The committee runs the start** from the [race screen](https://unmarked.mortbay.org/race.html)
+   (officers only). It publishes start times; each boat runs its own countdown.
+6. **The boat sails.** Each GPS fix is checked, and a crossing is accepted only once fixes on both
+   sides confirm it; its time is interpolated to the moment the boat's track cut the line.
+7. **The record goes in** when the course is finished, and appears on the
+   [results page](https://unmarked.mortbay.org/results.html). What each fleet was handed, and when, is
+   on the public [event log](https://unmarked.mortbay.org/log.html).
 
----
+## The detail
 
-## From a drawn course to a result
-
-### 1. A club describes its water
-
-Everything a club races is in one YAML file per **series**:
-`data/config/clubs/<club domain>/<series>.yaml`. The path is the identity. The file holds **points**
-(named places), **lines** over those points, **courses** over those lines, and **races** that use
-the courses. It is self-contained, and it is written for people to read: the editor splices what
-it changes back into the text and leaves every comment where it was.
-
-A **line** has two ends, `port` and `starboard`, either of which may be **infinite** — a bearing
-rather than a place, so the line runs on without limit and that end cannot be missed.
-
-→ [course-model](course-model), [course-editor](course-editor)
-
-### 2. It designs courses
-
-A course is an ordered **sequence of steps**; each step is *cross this line, forward or reverse*,
-or a **gate** of alternatives. The first step is the start and the last the finish — there is no
-role field, and the letters S, 1, 2 … F are derived. A **cycle** (`closed`) is a loop a boat may
-join at any step marked as an **entry**, and finish where it joined.
-
-A course has one or more **variants** — Div 1, the short course — each an editable design. Any
-variant may be marked a **template**: a shape to start from, which can never itself be raced.
-
-→ [course-model](course-model), [course-lifecycle](course-lifecycle)
-
-### 3. It snapshots and publishes
-
-Courses are edited live, so what a boat sails cannot be the editable design. A **snapshot** is an
-immutable, fully-resolved capture of one variant, identified by its **revision** — twelve hex
-characters hashed over the geometry and nothing else. **Publishing** chooses which snapshot boats
-are handed; **public** decides whether anybody outside the club may see it. Editing a mark after
-publishing changes nothing on the water until somebody publishes again.
-
-→ [course-model § the lifecycle](course-model#the-lifecycle-as-built)
-
-### 4. It may define a race
-
-A race is a date, a format, and for each **division** a course and variant to sail, with a planned
-start and the race that follows it. The definition lives in the series file; what happens on the
-day is written to the store as the race's **conduct**. Many courses are sailed with no race at all —
-practice, and record attempts.
-
-→ [client-server-dialog §12](client-server-dialog#12-the-server-screens)
-
-### 5. A boat joins
-
-On `boat.html` a sailor enters a sail number, a name and a length, then chooses club → series →
-race → division — or, with no race, a course and variant — and whether this counts as practice, a
-race or a record attempt. The join goes over the **dialog**, and the answer carries the whole
-published snapshot; if there is no conversation to be had, a plain REST join hands the snapshot
-over anyway. From then on the phone needs nothing from the server to sail.
-
-→ [boat-client](boat-client), [client-server-dialog §8.2](client-server-dialog#82-joining)
-
-### 6. The committee runs the start
-
-On `race.html` an officer schedules each division's start as an absolute time of day, postpones
-it, re-schedules it, abandons, publishes a course change, types into the channel, and watches the
-fleet on a chart and in a table that says whether every boat has seen the latest course. There is
-no GO button: the server keeps no clock, so a start is a published instant and **every boat runs
-its own countdown**.
-
-→ [client-server-dialog](client-server-dialog)
-
-### 7. The boat sails
-
-Each GNSS fix goes through quality control, then to the detectors of the **live step** only. A
-crossing is **latched** when N fixes confirm one side, the segment between two fixes cuts the line,
-and N fixes confirm the other side — and its instant is **interpolated** where the segment cut the
-line, never the time of a fix. A boat's elapsed time runs from its own start crossing.
-
-The screen follows the situation: a course overview most of the time, and the **Mark screen**,
-which takes over by itself within 100 m or 25 s of the line, holds still while the boat closes, and
-says in its colours whether the present course crosses the line or runs out past its end.
-
-→ [crossing-detection](crossing-detection), [boat-client](boat-client)
-
-### 8. The record goes in
-
-When the course completes, the boat sends its **record** — the crossings with their interpolated
-instants, and every quality-control refusal with its reason. The server stamps it with the race the
-boat joined, files it under the club's own race day, and trusts everything else in it: **the boat
-is trusted entirely**, which works because a clock offset cancels in an elapsed time.
-
-→ [client-server-dialog §1.1](client-server-dialog#11-the-boat-is-trusted-entirely),
-[course-model § the record](course-model#the-record-is-the-interface)
-
-### 9. Results are read, never stored
-
-`results.html` reads straight from the records: a race as a finishing order by elapsed time, with
-corrected time beside it where a boat declared a TCF; record attempts grouped by revision, because a
-course edited between two attempts is two courses. **Nothing here scores** — places, penalties and
-protests belong to the club's own software.
-
-→ [course-model § reading results back](course-model#reading-results-back)
-
----
-
-## Who may do what
-
-**Authenticate authority, trust data.** The editor, the race screen and the writes behind them sit
-behind an OpenID Connect login when `auth.yaml` configures one; boats are never authenticated, and
-every read, every join and the whole of the dialog stay open.
-
-→ [deployment](deployment)
-
----
-
-## Where to read next
-
-| Document | What it covers |
+| Page | What it covers |
 |---|---|
-| [unmarked-racing-brief](unmarked-racing-brief) | the design intent: formats, screens, diagrams |
-| [course-model](course-model) | lines and ends, sequences, letters, leg length, ids, the file, the record, results, and the lifecycle as built |
-| [course-lifecycle](course-lifecycle) | the reasoning behind course, variant, snapshot, publish and templates |
-| [crossing-detection](crossing-detection) | the algorithm that decides a crossing, and its tuning |
-| [boat-client](boat-client) | the boat's pages, the seam, the screens and their rules |
-| [client-server-dialog](client-server-dialog) | the conversation: trust, messages, starts, the channel, the race screen |
-| [course-editor](course-editor) | the editor's pane, the chart, drawing a course, the Races tab, writing the file |
-| [deployment](deployment) | the login, and installing on a Raspberry Pi |
-| [open-questions](open-questions) | what is not decided |
+| [crossing-detection](crossing-detection) | **the algorithm that decides a race**: lines, sense and extent, GPS quality control, confirmation, interpolated timing |
+| [course-model](course-model) | lines, courses and cycles; how legs are measured; distance handicaps; snapshots, revisions and publishing; records and results |
+| [client-server-dialog](client-server-dialog) | the protocol between boat and server: trust, versioning, messages, starts, and what is not built |
+| [boat-client](boat-client) | the rules the boat's screens follow: when the approach screen takes over, start lines, timing, the simulator |
+| [course-editor](course-editor) | how the editor draws a course's track and writes the YAML file back without losing its comments |
+| [deployment](deployment) | the officers' login, and installing on a Raspberry Pi |
+| [open-questions](open-questions) | what is not decided yet |
 
----
+The source is at [github.com/gregw/sail-unmarked](https://github.com/gregw/sail-unmarked).
 
 ## Glossary
 
 | Term | Meaning |
 |---|---|
 | **line** | a virtual mark: two ends, `port` and `starboard`, each finite or infinite |
-| **infinite end** | a bearing, not a place — the line runs on through the given point without limit, so that end cannot be missed |
-| **forward / reverse** | the required crossing sense: forward leaves the port end to port and the starboard end to starboard |
-| **sense / extent** | the two tests of a crossing: which way, and whether within the finite ends |
-| **step** | one position in a course's sequence: one line to cross, or a gate |
-| **gate** | a step of alternatives; the boat crosses any one of them |
-| **leg** | the water between two steps, measured midpoint to midpoint; named by the step it runs into |
-| **cycle** | a closed course; a boat begins at an **entry** step and finishes by crossing it again |
-| **course / variant** | what a club publishes and a boat joins / one editable design of it |
-| **template** | a variant that can never be snapshotted — a shape to start races from |
-| **snapshot / revision** | an immutable capture of a variant / its hash over geometry and order |
-| **publish / public** | which snapshot boats are handed / whether anyone outside the club can see it |
-| **race / division** | a dated event in a series / a group of boats in it, sailing one course and variant |
-| **conduct** | what happened in a race: who joined, the channel, the flags |
-| **join mode** | practice (`ANONYMOUS`), `RACE` or `RECORD` — who sees the record |
-| **fix** | one GNSS reading: position, time, stated accuracy, satellites, SOG, COG |
-| **flyer** | a single wild fix; the kinematic gate rejects it |
-| **relocation** | a real jump in position after a dropout; accepted, and never treated as a crossing |
-| **latch** | a confirmed crossing in the required sense; once latched it stands |
-| **record** | a boat's account of one run at a course: the artefact that leaves the system |
+| **infinite end** | a bearing rather than a place: the line runs on through the given point without limit |
+| **forward / reverse** | which way a line must be crossed: forward leaves the port end to port and the starboard end to starboard |
+| **step** | one position in a course: one line to cross, or a **gate** of alternatives |
+| **leg** | the water between two steps, measured midpoint to midpoint |
+| **cycle** | a closed course; a boat starts at an **entry** line and finishes by crossing it again |
+| **variant** | one design of a course — Div 1, the short course; a **template** variant can never be raced |
+| **snapshot / revision** | an unchangeable capture of a variant / the hash of its geometry |
+| **publish** | choose which snapshot boats are handed |
+| **division** | a group of boats in a race, sailing one course variant |
+| **latch** | a confirmed crossing in the required direction; once latched it stands |
+| **record** | a boat's account of one run of a course: the one thing that leaves the system |
