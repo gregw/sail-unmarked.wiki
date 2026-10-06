@@ -41,7 +41,7 @@ The numbering is stable — code and other documents refer to these by number.
 
 9. **Capacitor.** Not yet present. Background-geolocation behaviour, iOS Safari suspending the
    Geolocation API in the browser fallback, and plugin versions all shift; verify at build time
-   rather than trusting [brief §8](unmarked-racing-brief.html).
+   rather than trusting [brief §8](unmarked-racing-brief).
 
 10. **The fleet's own trust**, which is the same question one level out. `fleet` carries what boats
     said about themselves, and the race screen draws it — so a boat that misreports puts a wrong

@@ -3,7 +3,7 @@
 **What a course is made of, how it is identified, and how a design becomes something a boat
 can be handed.** The Java records in `model/` carry the detail in their comments; the files under
 `data/config/clubs/` are working examples of the format. The reasoning behind the lifecycle half
-is in [`course-lifecycle.html`](course-lifecycle.html); what is here are the rules a change has to
+is in [`course-lifecycle`](course-lifecycle); what is here are the rules a change has to
 respect. How a line is actually *crossed* is [crossing-detection](crossing-detection).
 
 ---
@@ -366,7 +366,7 @@ corrected, so nobody multiplies by the TCF a second time.
 
 ## The lifecycle, as built
 
-Reasoning in [`course-lifecycle.html`](course-lifecycle.html). Implemented in `CourseVariant`,
+Reasoning in [`course-lifecycle`](course-lifecycle). Implemented in `CourseVariant`,
 `Course`, `CourseSnapshot` and `store/CourseLedger`; the editor's Courses tab is the whole of the UI.
 
 ### Course, variant, snapshot

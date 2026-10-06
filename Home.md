@@ -34,7 +34,7 @@ pursuit starts, windward/leeward or passage courses. These also become possible:
   together, and the first one home wins on handicap. A TCF of *t* sails *t* times the course
   → [course-model](course-model#distance-corrected-handicap-each-boats-own-line).
 
-The [brief](unmarked-racing-brief.html) §2 describes each format in more detail.
+The [brief](unmarked-racing-brief) §2 describes each format in more detail.
 
 ### Method
 
@@ -105,7 +105,7 @@ join at any step marked as an **entry**, and finish where it joined.
 A course has one or more **variants** — Div 1, the short course — each an editable design. Any
 variant may be marked a **template**: a shape to start from, which can never itself be raced.
 
-→ [course-model](course-model), [course-lifecycle.html](course-lifecycle.html)
+→ [course-model](course-model), [course-lifecycle](course-lifecycle)
 
 ### 3. It snapshots and publishes
 
@@ -194,9 +194,9 @@ every read, every join and the whole of the dialog stay open.
 
 | Document | What it covers |
 |---|---|
-| [unmarked-racing-brief.html](unmarked-racing-brief.html) | the design intent: formats, screens, diagrams. Open it in a browser |
+| [unmarked-racing-brief](unmarked-racing-brief) | the design intent: formats, screens, diagrams |
 | [course-model](course-model) | lines and ends, sequences, letters, leg length, ids, the file, the record, results, and the lifecycle as built |
-| [course-lifecycle.html](course-lifecycle.html) | the reasoning behind course, variant, snapshot, publish and templates |
+| [course-lifecycle](course-lifecycle) | the reasoning behind course, variant, snapshot, publish and templates |
 | [crossing-detection](crossing-detection) | the algorithm that decides a crossing, and its tuning |
 | [boat-client](boat-client) | the boat's pages, the seam, the screens and their rules |
 | [client-server-dialog](client-server-dialog) | the conversation: trust, messages, starts, the channel, the race screen |
