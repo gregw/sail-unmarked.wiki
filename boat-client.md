@@ -86,6 +86,10 @@ ground, and answers one question: *will my present course cross the line, and wh
 - **A stale fix is not shown as current.** Speed and course are instantaneous, so an old value is wrong
   rather than merely old; the screen says how long it has been and why fixes are being rejected.
 
+**A rounding of a point** is drawn on the overview as its mark, with an arc round it the way it is
+rounded; on the approach screen it is the half-infinite line it is crossed as, with the mark as a dot at
+its finite end. Distance to it is to the mark.
+
 ## Orientation
 
 North up, COG up, Leg up, or Line up, chosen per screen. **Leg up** is the leg the boat is on, mark to mark

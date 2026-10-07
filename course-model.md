@@ -46,9 +46,27 @@ A **line** has two ends, each either a named point (`at:`) or an inline position
 same line in every course that uses it.
 
 A course is an ordered **sequence of steps**. A step is a line and a sense (`cross: forward | reverse`),
-or a **gate**: a list of alternative steps, any one of which the boat crosses. The leg into a gate is
-measured to the midpoint between its alternatives, so a course's length does not depend on which side a
-boat took.
+a **rounding** of a point, or a **gate**: a list of alternative lines, any one of which the boat crosses.
+The leg into a gate is measured to the midpoint between its alternatives, so a course's length does not
+depend on which side a boat took.
+
+### Rounding a point
+
+A step may round a named point instead of crossing a line: `{ point: sow-and-pigs, cross: forward }`.
+**Forward is a port rounding** (the mark left to port) and **reverse a starboard one**. Legs are measured
+to the mark itself.
+
+On the water a rounding is **crossed as a line**, which the server resolves when it takes the snapshot:
+a half-infinite line from the mark, out of the turn — away from the bisector of the leg in and the leg out
+— with its defining point 10 m from the mark (`model/Rounding.java`). Where the legs run straight past the
+mark, it goes square to the leg on the side the boat passes. The mark is the line's port end, so a forward
+crossing leaves it to port and the sense needs no translating. The snapshot marks the crossing
+`point: true`, so the boat's overview draws the mark rather than the line, and the boat detects it like any
+other line.
+
+A rounding cannot be a start, a finish, a cycle's entry or a side of a gate: those are crossed as
+themselves. A virtual mark placed short of a real buoy is missed by a boat that rounds the buoy — see
+[open questions](open-questions) 12.
 
 **Roles and letters are positional.** The first step is the start and the last is the finish; there is
 no role field. The letters S, 1, 2, … F are derived from position, never stored, so they cannot disagree
@@ -147,7 +165,7 @@ name exactly the water a boat sailed. Three nouns keep those apart:
 ![A course holds variants; each variant holds a timeline of snapshots, of which one is published.](lifecycle-course-variants.svg)
 
 **The revision is a hash of what a boat must sail**: twelve hex characters over the club, series and
-course ids, each step's line ids and crossing senses, every end's position (to six decimal places) and
+course ids, each step's line or point ids and senses, which steps round a point, every end's position (to six decimal places) and
 infinite flag, the entry steps, whether the course is a cycle, the handicap widths and the midpoint TCF.
 Not display names or notes — relabelling a mark does not change where a boat had to sail. It is computed from a canonical string rather than serialised JSON, so adding a field to the model
 cannot silently change every revision.

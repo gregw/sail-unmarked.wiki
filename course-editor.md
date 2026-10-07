@@ -38,10 +38,14 @@ front page, so the course a boat sees is the course it was designed as.
   between. A cycle's entry lines are gold, being both a start and a finish.
 - **The track is not a sailed track.** It runs from each triangle's apex to the next one's base to show
   order and crossing direction; it knows nothing of beating, laylines or tide.
+- **A rounding of a point is an arc about the mark**, anticlockwise for port and clockwise for starboard,
+  with an arrowhead and the step's letter outside it. The arc spans the outside of the turn, never less
+  than a quarter circle, and each later rounding of the same mark is drawn further out.
 
 **Turns have a radius.** A boat leaving a triangle is still on the crossing heading, so each leg is a
 *turn–straight–turn* path: an arc out of the apex, a straight that is an exact tangent to both turning
-circles, and an arc into the next base on the next crossing's heading. The radius shrinks on a short leg
+circles, and an arc into the next base on the next crossing's heading. A rounding is joined the same way, into
+the tail of its arc and out of its head, each on the arc's own tangent. The radius shrinks on a short leg
 rather than overshooting.
 
 **Each turn may go either way, and the track avoids loops it does not need.** Turning toward the next mark

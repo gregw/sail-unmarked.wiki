@@ -22,6 +22,7 @@ kind of physical mark:
 | passing mark | a line parallel to the leg, off to one side |
 | gate | two lines either side of the gate, a boat crossing either |
 | island | a half-infinite line from the shore |
+| a point rounded to port or starboard | a short half-infinite line from the mark, out of the turn, resolved by the server ([course-model](course-model#rounding-a-point)) |
 
 The ends' names say which way to cross. **Forward** leaves the port end to port and the starboard end
 to starboard; **reverse** is the opposite. The names are relative to a forward crossing, so a line

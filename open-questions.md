@@ -53,3 +53,8 @@ The numbering is stable — code and other documents refer to these by number.
 11. **Which gate side a boat took** is in the record — the crossing names the line taken — and
     nothing downstream uses it. On the Mark screen it shows: each side carries its own next-leg
     bearing.
+
+12. **A virtual mark short of a real one.** A rounding is crossed as a line from where the mark is said to
+    be. Used for a physical buoy and placed short of it, a boat that rounds the buoy may pass the virtual
+    mark's line on the wrong side or not at all, and miss it; for now the sailor can step on with go-to in
+    practice. Whether roundings want a margin, or the buoy's own position surveyed on the day, is open.
