@@ -31,11 +31,31 @@ every sign-in shows the provider's account chooser, so a browser holding two acc
   request through it arrives from that address, so listing it opens the editor to everyone. The address is
   read off the connection, never off `X-Forwarded-For`, which a client can forge. The sign-in itself is
   never bypassed, so someone at a listed address can still sign in under their own name.
-- There is **one tier of officer**: any account admitted may do everything.
+- **Officers are named club by club.** `superAdmins` may change every club; each club's `admins`
+  may change that club's courses and run its races, and nothing of any other club's. A write to a
+  club the account is not an admin of is refused with a sentence saying so, and the editor and race
+  screen offer only the clubs the account may change. Until `auth.yaml` names any of them, every
+  account it admits may change every club. Addresses let past the login count as super-admins.
+
+  ```yaml
+  superAdmins: [owner@example.org]
+  clubs:
+    myc.org.au:
+      admins: [officer@myc.org.au, someone@gmail.com]
+  ```
 
 Sessions live in memory, so a server restart signs officers out; it affects no boat. **Discovery is the one
 outbound call the server makes**, at start-up, so with a login configured the server needs the network to
 start.
+
+## Adding a club
+
+A club is a directory named after its domain under the live config,
+`/var/lib/sail-unmarked/config/clubs/<club domain>/`, holding one YAML file per series. Make the
+directory and a first series file — a copy of another club's, or just
+`name: "Summer 2026"` with empty `points: {}`, `lines: {}` and `courses: {}` — owned by the
+`sail-unmarked` user, name the club's admins in `auth.yaml`, and restart the service. Everything else,
+further series included, is done in the editor.
 
 ## Installing
 

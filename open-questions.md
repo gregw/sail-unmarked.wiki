@@ -34,10 +34,11 @@ The numbering is stable — code and other documents refer to these by number.
 7. **Coordinate supply.** How marks are surveyed and by whom. Nothing in this repository is a
    survey: the sample programmes carry positions placed by eye on a chart.
 
-8. **Impersonation, and one tier of officer.** Boats are unauthenticated by design, so any device
-   can claim any sail number — [dialog §13](client-server-dialog#13-what-is-deferred), deferred
-   on purpose. And any account the login admits may use every officer's screen; *some may abandon
-   a race and others only watch* is a sensible thing to want that nothing enforces.
+8. **Impersonation, and one tier of officer within a club.** Boats are unauthenticated by design, so
+   any device can claim any sail number — [dialog §13](client-server-dialog#13-what-is-deferred),
+   deferred on purpose. Officers are named club by club, but a club's admins may each do
+   everything for it; *some may abandon a race and others only watch* is a sensible thing to want
+   that nothing enforces.
 
 9. **Capacitor.** Not yet present. The plan is one web codebase wrapped as native Android and iOS apps,
    for background location with the screen off. Background-geolocation behaviour, iOS Safari suspending
