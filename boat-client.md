@@ -80,9 +80,13 @@ ground, and answers one question: *will my present course cross the line, and wh
   nothing, so it runs on out of the picture, unringed, showing where the boat is actually heading.
 - **The line shows which side the boat is on**: red on the wrong side, blue on the side to cross from, green
   once crossed.
-- **Time to line counts down to the latch**, not to the water: it is the time to reach the line plus the
-  measured fix interval times the number of fixes needed to confirm the crossing. It is green while the
-  present course crosses the line, red when it will run out past an end.
+- **Time to line counts down to the latch**, not to the water: the time to reach the line plus the fixes
+  needed to confirm it — N less a half measured fix intervals, since the first lands anywhere up to an
+  interval after the crossing. The distance is smoothed by predicting it on at the boat's speed before
+  each blend, so a steady approach is not counted down behind itself. Once across, it counts the
+  confirming fixes the detector still wants, and the line goes **grey** while they arrive: across the right
+  way, not yet proved. It is green while the present course crosses the line, red when it will run out
+  past an end.
 - **Both sides of a gate are drawn**, each with its distance and next-leg arrow; which side is in focus
   follows the boat's course, with hysteresis.
 - **A stale fix is not shown as current.** Speed and course are instantaneous, so an old value is wrong
