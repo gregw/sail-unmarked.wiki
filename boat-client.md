@@ -75,7 +75,9 @@ ground, and answers one question: *will my present course cross the line, and wh
   length across — because how much room there is at a start is a question answered in boats. It never shows
   less than 15 m, since the system resolves to one metre.
 - **The course-over-ground cut is a ring where it crosses the line and a cross where it does not.** Past a
-  finite end there is no place on the line to aim for, so the mark changes shape as well as colour.
+  finite end there is no place on the line to aim for, so the mark changes shape as well as colour. **From
+  the wrong side** the course line is not stopped at the line at all: a crossing from there counts for
+  nothing, so it runs on out of the picture, unringed, showing where the boat is actually heading.
 - **The line shows which side the boat is on**: red on the wrong side, blue on the side to cross from, green
   once crossed.
 - **Time to line counts down to the latch**, not to the water: it is the time to reach the line plus the
